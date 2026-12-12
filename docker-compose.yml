@@ -1,43 +1,46 @@
-# Production stack for the Contabo VPS.
-# The MQTT broker already runs on the VPS, so it is not part of this file.
+# Production stack for the Contabo VPS. deploy/install.sh writes .env for you.
+# web and worker use the host network so they reach the MQTT broker that already
+# runs on the VPS at 127.0.0.1, whatever its settings are.
 services:
   db:
     image: postgres:16
     restart: unless-stopped
     environment:
       POSTGRES_USER: anantkaal
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run deploy/install.sh first}
       POSTGRES_DB: manufacturing
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U anantkaal -d manufacturing"]
       interval: 5s
-      retries: 10
+      retries: 20
 
   web:
     build: .
+    image: anantkaal-manufacturing
     restart: unless-stopped
+    network_mode: host
     env_file: .env
     environment:
-      DATABASE_URL: postgres://anantkaal:${POSTGRES_PASSWORD}@db:5432/manufacturing
-    ports:
-      - "127.0.0.1:3000:3000" # Nginx on the host proxies to this
-    extra_hosts:
-      - "host.docker.internal:host-gateway" # reach the MQTT broker on the VPS
+      DATABASE_URL: postgres://anantkaal:${POSTGRES_PASSWORD}@127.0.0.1:${DB_PORT:-5433}/manufacturing
+      PORT: ${APP_PORT:-3000}
+      HOSTNAME: 127.0.0.1
     depends_on:
       db:
         condition: service_healthy
 
   worker:
     build: .
+    image: anantkaal-manufacturing
     restart: unless-stopped
+    network_mode: host
     command: ["npm", "run", "worker"]
     env_file: .env
     environment:
-      DATABASE_URL: postgres://anantkaal:${POSTGRES_PASSWORD}@db:5432/manufacturing
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      DATABASE_URL: postgres://anantkaal:${POSTGRES_PASSWORD}@127.0.0.1:${DB_PORT:-5433}/manufacturing
     depends_on:
       web:
         condition: service_started

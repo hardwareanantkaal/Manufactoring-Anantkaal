@@ -76,4 +76,10 @@ Merged images (`Merged.ino.bin` from Arduino IDE "Export compiled binary") go at
 
 ## Production on the Contabo VPS
 
-See [deploy/DEPLOY.md](deploy/DEPLOY.md).
+One command on the server (details in [deploy/DEPLOY.md](deploy/DEPLOY.md)):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hardwareanantkaal/Manufactoring-Anantkaal/main/deploy/install.sh | bash
+```
+
+After that the server updates itself from GitHub every 5 minutes.
