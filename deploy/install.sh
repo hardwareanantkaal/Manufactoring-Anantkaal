@@ -36,17 +36,17 @@ if [ -f "$ENV" ] && [ -n "$(get POSTGRES_PASSWORD)" ] && [ "$(get SESSION_SECRET
   say "Keeping the existing settings in $ENV"
 else
   [ -f "$ENV" ] && cp "$ENV" "$ENV.bak.$(date +%s)"
-  say "A few questions (press Enter to accept the value in brackets)"
+  say "Two logins, then everything else is automatic"
   ADMIN_EMAIL=$(ask "Admin login email" "$(get ADMIN_EMAIL)")
   ADMIN_PASSWORD=$(ask "Admin login password" "$(get ADMIN_PASSWORD)")
   [ -z "$ADMIN_PASSWORD" ] && ADMIN_PASSWORD=$(rand 8) && echo "Generated admin password: $ADMIN_PASSWORD"
   if ss -ltn | grep -q ":$APP_PORT "; then APP_PORT=3010; echo "Port 3000 is busy, using $APP_PORT"; fi
-  MQTT_PORT=$(ask "MQTT broker port on this server" "1883")
+  MQTT_PORT=${MQTT_PORT:-1883}
   MQTT_USERNAME=$(ask "MQTT username (Enter if none)" "")
   MQTT_PASSWORD=""
   [ -n "$MQTT_USERNAME" ] && MQTT_PASSWORD=$(ask "MQTT password" "")
   PUBLIC_IP=$(curl -fsS https://api.ipify.org 2>/dev/null || hostname -I | awk '{print $1}')
-  MQTT_PUBLIC_HOST=$(ask "Address devices use for MQTT" "$PUBLIC_IP")
+  MQTT_PUBLIC_HOST=${MQTT_PUBLIC_HOST:-$PUBLIC_IP}
 
   cat > "$ENV" <<CONF
 # Written by deploy/install.sh. Passwords below were generated automatically.
